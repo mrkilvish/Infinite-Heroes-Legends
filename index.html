@@ -1,0 +1,236 @@
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Gemini Dynamic Comics</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <!-- Bangers for titles, Comic Neue for text -->
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      :root {
+        /* Default Fallbacks */
+        --page-height: 600px;
+        --page-width: 400px;
+        --scene-perspective: 3000px;
+        --text-scale-factor: 1;
+      }
+
+      /* Fixed background layer */
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background-color: #111;
+        background-image: radial-gradient(#222 15%, transparent 16%), radial-gradient(#222 15%, transparent 16%);
+        background-size: 60px 60px;
+        background-position: 0 0, 30px 30px;
+        z-index: -1;
+        pointer-events: none;
+      }
+
+      body {
+        min-height: 100vh;
+        font-family: 'Comic Neue', sans-serif;
+        margin: 0;
+        overscroll-behavior: none;
+        overflow: hidden; 
+        color: #eee;
+      }
+      
+      .font-comic { font-family: 'Bangers', cursive; }
+
+      /* --- 3D Book Mechanics --- */
+      .comic-scene {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        width: 100vw;
+        perspective: var(--scene-perspective);
+        overflow: hidden;
+      }
+
+      .book {
+        position: relative;
+        width: var(--page-width);
+        height: var(--page-height);
+        transform-style: preserve-3d;
+        transition: transform 0.5s cubic-bezier(0.25, 1, 0.5, 1);
+      }
+      
+      /* DESKTOP: Smart Centering for Spread */
+      body.is-desktop .book.opened {
+          transform: translateX(calc(var(--page-width) * 0.5)); 
+      }
+
+      /* MOBILE: Smart Panning */
+      body.is-mobile .book {
+          transition: transform 0.6s cubic-bezier(0.25, 1, 0.25, 1);
+      }
+      
+      /* View Left: Shows the Back of the flipped page (Left side of spread) */
+      /* We shift the spine to the RIGHT edge of the screen (100%) so the left page is visible */
+      body.is-mobile .book.view-left {
+          transform: translateX(100%); 
+      }
+      
+      /* View Right: Shows the Front of the next page (Right side of spread) */
+      /* We shift the spine to the LEFT edge (0%) so the right page is visible */
+      body.is-mobile .book.view-right {
+          transform: translateX(0%); 
+      }
+
+      .paper {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        transform-origin: left center;
+        transform-style: preserve-3d;
+        transition: transform 0.8s cubic-bezier(0.645, 0.045, 0.355, 1.000);
+        cursor: pointer;
+      }
+
+      .paper.flipped {
+        transform: rotateY(-180deg);
+      }
+
+      .front, .back {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        backface-visibility: hidden;
+        -webkit-backface-visibility: hidden;
+        overflow: hidden;
+        background-color: #0a0a0a; 
+        transform-style: preserve-3d;
+        font-size: calc(16px * var(--text-scale-factor));
+      }
+
+      .front {
+         padding-left: 6px; 
+         box-shadow: inset 25px 0 40px -20px rgba(0,0,0,0.6);
+      }
+      
+      .back {
+        transform: rotateY(180deg);
+        padding-right: 6px;
+        box-shadow: inset -25px 0 40px -20px rgba(0,0,0,0.6);
+      }
+
+      .gloss {
+        position: absolute;
+        inset: 0;
+        background: 
+            linear-gradient(115deg, transparent 35%, rgba(255,255,255,0.1) 45%, rgba(255,255,255,0.3) 50%, rgba(255,255,255,0.1) 55%, transparent 65%),
+            linear-gradient(to bottom, rgba(255,255,255,0.05) 0%, transparent 15%);
+        pointer-events: none; 
+        z-index: 30;
+        mix-blend-mode: screen;
+        opacity: 0.6;
+      }
+
+      .panel-container {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: #1a1a1a; 
+        padding: 12px; 
+        box-sizing: border-box;
+      }
+
+      .panel-image {
+        width: 100%;
+        height: 100%;
+        object-fit: contain; 
+        display: block;
+        pointer-events: none;
+        background-color: #1a1a1a; 
+      }
+
+      /* Cover Styling */
+      .paper:first-child { 
+          box-shadow: 25px 25px 50px rgba(0,0,0,0.8); 
+      }
+      .paper:first-child .front {
+         padding-left: 0; 
+         box-shadow: none;
+      }
+      .paper:first-child .front::before {
+          content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 14px;
+          background: linear-gradient(to right, #0a0a0a, #222 20%, #444 30%, #222 50%, #0a0a0a 100%);
+          border-right: 1px solid #000;
+          z-index: 25; 
+          box-shadow: 2px 0 5px rgba(0,0,0,0.5);
+      }
+      .paper:first-child .front::after {
+          content: ''; position: absolute; left: 14px; top: 0; bottom: 0; width: 4px;
+          background: linear-gradient(to right, rgba(0,0,0,0.7), transparent);
+          z-index: 25;
+      }
+
+      .paper:first-child .front .panel-container {
+          padding: 0;
+          background-color: #0a0a0a;
+          padding-left: 14px; 
+      }
+      .paper:first-child .front .panel-image {
+          object-fit: cover !important; 
+          width: 100% !important;
+          height: 100% !important;
+          background-color: #0a0a0a;
+      }
+
+      .comic-btn {
+        font-family: 'Bangers', cursive;
+        letter-spacing: 1.5px;
+        border: 3px solid black;
+        box-shadow: 5px 5px 0px black;
+        transition: all 0.1s ease;
+        text-transform: uppercase;
+        cursor: pointer;
+        transform: translateZ(30px); 
+        color: white;
+        text-shadow: 1px 1px 0 #000;
+      }
+      .comic-btn:hover:not(:disabled) {
+        transform: translateZ(30px) translate(-2px, -2px);
+        box-shadow: 7px 7px 0px black;
+      }
+      .comic-btn:active:not(:disabled) {
+        transform: translateZ(30px) translate(3px, 3px);
+        box-shadow: 2px 2px 0px black;
+      }
+      .comic-btn:disabled {
+        filter: grayscale(80%); opacity: 0.7; cursor: wait;
+      }
+    </style>
+  <script type="importmap">
+{
+  "imports": {
+    "react/": "https://aistudiocdn.com/react@^19.2.0/",
+    "react": "https://aistudiocdn.com/react@^19.2.0",
+    "@google/genai": "https://aistudiocdn.com/@google/genai@^1.27.0",
+    "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.0/",
+    "recharts": "https://aistudiocdn.com/recharts@^3.3.0",
+    "jspdf": "https://aistudiocdn.com/jspdf@^3.0.3",
+    "jszip": "https://aistudiocdn.com/jszip@^3.10.1",
+    "vite": "https://aistudiocdn.com/vite@^7.2.4",
+    "@vitejs/plugin-react": "https://aistudiocdn.com/@vitejs/plugin-react@^5.1.1"
+  }
+}
+</script>
+<link rel="stylesheet" href="/index.css">
+</head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/index.tsx"></script>
+  </body>
+</html>
